@@ -1,5 +1,7 @@
 # Stockroom Stakes
 
+**[Play the live demo](https://igoldin670.github.io/stockroom-stakes/)**
+
 **You run the buying desk for a UK gift retailer during the 2011 holiday season.** Each Monday, you have a budget and eight products to stock. Place the order, reveal that week's recorded sales, and carry anything unsold into next week. At the end, compare your decisions with four automated buying policies.
 
 The season is based on **1,067,371 real transaction lines** from UCI Online Retail II. The financial outcomes are simulated using historical retail prices and stated purchasing, storage, and liquidation assumptions.
@@ -8,13 +10,13 @@ The season is based on **1,067,371 real transaction lines** from UCI Online Reta
 
 ## Play the season
 
-Run this from the repository root. The app uses a checked-in replay and requires no Python packages or API keys.
+Open the [live demo](https://igoldin670.github.io/stockroom-stakes/), or serve the app locally from the repository root. The replay data is included, so local play requires no Python packages or API keys.
 
 ```bash
 python -m http.server 8765 --bind 127.0.0.1
 ```
 
-Open [the buying desk](http://127.0.0.1:8765/). Change the suggested order, lock it, and look at the recap and ledger before you buy again. The browser saves completed weeks locally. After eight rounds, download the ledger as a CSV. Use **Research** to inspect historical sales, forecast errors, and policy results.
+For local play, open [the buying desk on localhost](http://127.0.0.1:8765/). Change the suggested order, lock it, and look at the recap and ledger before you buy again. The browser saves completed weeks locally. After eight rounds, download the ledger as a CSV. Use **Research** to inspect historical sales, forecast errors, and policy results.
 
 ## What the data showed
 
