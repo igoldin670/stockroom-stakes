@@ -52,6 +52,17 @@ node benchmark.mjs
 - `app.mjs` runs the buying season and research dashboard in the browser.
 - [Research workbook](docs/research-workbook.md) gives you experiments to extend the project and make the portfolio story your own.
 
+## Interface design
+
+The dashboard draws on the metric cards, grouped controls and data tables in [21st.dev's dashboard collection](https://21st.dev/community/components/explore/ui-dashboard). The interface uses HTML, CSS and JavaScript. The [cover photo](assets/holiday-giftware.webp) was created for this project with OpenAI's built-in image generator.
+
+<details>
+<summary>Cover image prompt</summary>
+
+Use case: photorealistic-natural. Asset: wide website cover for Stockroom Stakes, a UK holiday giftware inventory simulator. Create an editorial still-life photograph in a boutique retailer's stockroom just before the holiday rush: neatly stacked unbranded kraft gift boxes with deep aubergine and cream ribbon, one ceramic ivory cake pedestal, a single small brass ornament, curled ribbon and a subtle evergreen sprig. Natural material texture, soft directional warm window light, rich shadow. Background matte deep ink aubergine (#211b32) especially on the left so it blends into a website banner. Landscape 3:2 with the object group across the right two-thirds, objects vertically clustered near the center for a wide crop. A sophisticated independent-shop holiday catalog, actual camera photograph, restrained props, no people, no lettering, no branding, no watermark, no UI.
+
+</details>
+
 ## Data attribution
 
 Daqing Chen, *Online Retail II*, UCI Machine Learning Repository. The committed replay is an adaptation containing selected product descriptions, aggregated units, and modeled outputs. Source transaction data is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Dataset and citation](https://doi.org/10.24432/C5CG6D)

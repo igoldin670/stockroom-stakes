@@ -18,9 +18,9 @@ let state;
 let draft;
 let policy = 'model';
 
-function announce(message) {
+function announce(message, show = false) {
   $('notice').textContent = message;
-  $('notice').hidden = !message;
+  $('notice').classList.toggle('visually-hidden', !show);
 }
 
 function save() {
@@ -29,7 +29,7 @@ function save() {
       version: data.dataVersion, scenario: scenario.id, orders: state.ledger.map((week) => week.orders),
     }));
   } catch {
-    announce('Browser storage is unavailable. Keep this tab open to continue your season.');
+    announce('Browser storage is unavailable. Keep this tab open to continue your season.', true);
   }
 }
 
@@ -40,9 +40,9 @@ function setupOrder() {
 
 function renderScoreboard() {
   const stats = [
-    ['Season contribution', money(state.net), 'After buying and storage costs'],
+    ['Season contribution', money(state.net), 'After inventory costs'],
     ['Order fill rate', rate(state.sold, state.requested), `${number(state.sold)} units sold`],
-    ['Missed units', number(state.requested - state.sold), 'Recorded sales you could not fill'],
+    ['Missed units', number(state.requested - state.sold), 'Sales lost to stockouts'],
     ['Units on hand', number(sum(state.stock)), 'Available for the next order'],
   ];
   $('scoreboard').innerHTML = stats.map(([label, value, note]) =>
@@ -55,7 +55,7 @@ function renderDesk() {
   const week = data.weeks[current];
   renderScoreboard();
   $('timeline').innerHTML = `<ol class="timeline">${data.weeks.map((entry, index) => {
-    const status = index < current ? 'Closed' : index === current ? 'Buying' : 'Ahead';
+    const status = index < current ? 'Closed' : index === current ? 'Buying' : 'Upcoming';
     return `<li class="${status.toLowerCase()}" ${index === current ? 'aria-current="step"' : ''}>
       <span class="timeline-dot" aria-hidden="true"></span><span>${date(entry.date)}</span><small>${status}</small></li>`;
   }).join('')}</ol>`;
@@ -63,29 +63,32 @@ function renderDesk() {
   if (week) {
     $('week-label').textContent = `WEEK ${current + 1} OF ${data.weeks.length} · ${date(week.date).toUpperCase()}`;
     $('order-title').textContent = 'Purchase order';
-    $('order-hint').textContent = 'Quantities in units';
+    $('order-hint').textContent = `${data.products.length} products`;
     $('order-content').innerHTML = `
       <div class="order-tools"><label for="policy">Order suggestion</label>
         <select id="policy">${Object.entries(POLICIES).map(([id, label]) =>
           `<option value="${id}" ${id === policy ? 'selected' : ''}>${label}</option>`).join('')}</select>
         <button type="button" class="secondary" id="prefill">Apply suggestion</button></div>
-      <div class="scroll-table" tabindex="0" role="region" aria-label="Purchase order products">
+      <div class="scroll-table order-table" tabindex="0" role="region" aria-label="Purchase order products">
         <table><thead><tr><th scope="col">Product</th><th scope="col">On hand</th><th scope="col">Forecast</th>
-          <th scope="col">Buy cost</th><th scope="col">Units to buy</th></tr></thead>
+          <th scope="col" class="unit-cost">Buy cost</th><th scope="col">Buy units</th></tr></thead>
         <tbody>${data.products.map((item, i) => `<tr>
-          <th scope="row">${escape(item.name)}<span class="sku">${escape(item.id)} · ${money(item.price)} retail</span></th>
+          <th scope="row">${escape(item.name)}<span class="sku">${escape(item.id)} · ${money(item.price)} retail</span>
+            <span class="mobile-cost">${money(item.cost)} buy cost</span></th>
           <td>${number(state.stock[i])}</td><td>${number(week[policy][i])}</td>
-          <td>${money(item.cost)}</td><td><input class="quantity" data-index="${i}" type="number" min="0" step="1"
+          <td class="unit-cost">${money(item.cost)}</td><td><input class="quantity" data-index="${i}" type="number" min="0" step="1"
             value="${draft[i]}" inputmode="numeric" aria-label="Units to buy for ${escape(item.name)}"></td>
         </tr>`).join('')}</tbody></table>
-      </div>
-      <div class="order-actions">
-        <div><p id="order-spend"></p><progress id="budget-meter" max="${scenario.budget}" aria-label="Budget used"></progress>
-          <p class="small" id="order-message" aria-live="polite"></p></div>
+      </div>`;
+    $('order-controls').innerHTML = `<div class="order-actions">
+        <div class="spend-line"><p id="order-spend"></p><span>of ${money(scenario.budget)}</span></div>
+        <progress id="budget-meter" max="${scenario.budget}" aria-label="Budget used"></progress>
+        <p class="small" id="order-message" aria-live="polite"></p>
         <button class="primary" type="button" id="commit">Lock order &amp; reveal sales <span aria-hidden="true">→</span></button>
       </div>`;
     updateSpend();
   } else {
+    $('order-controls').replaceChildren();
     $('week-label').textContent = 'FINAL RESULTS';
     $('order-title').textContent = 'Season closed';
     $('order-hint').textContent = 'Remaining inventory liquidated';
@@ -99,9 +102,10 @@ function renderDesk() {
 function updateSpend() {
   const valid = draft.every((quantity) => Number.isSafeInteger(quantity) && quantity >= 0);
   const cost = valid ? orderCost(data.products, draft) : 0;
-  $('order-spend').textContent = valid ? `${money(cost)} / ${money(scenario.budget)}` : 'Check your quantities';
+  $('order-spend').textContent = valid ? money(cost) : 'Invalid order';
   $('budget-meter').value = cost;
   $('commit').disabled = !valid || cost > scenario.budget;
+  $('order-controls').classList.toggle('invalid-order', $('commit').disabled);
   $('order-message').textContent = !valid ? 'Use whole, nonnegative quantities.'
     : cost > scenario.budget ? `${money(cost - scenario.budget)} over budget`
     : `${money(scenario.budget - cost)} left to spend`;
@@ -111,7 +115,7 @@ function renderLedger() {
   const last = state.ledger.at(-1);
   $('journal').hidden = !last;
   if (!last) {
-    $('dispatch').innerHTML = '<p class="empty">Your first orders are due. After you lock the buy, the season reveals what shoppers bought that week.</p>';
+    $('dispatch').innerHTML = '<p class="empty">Lock your first order to see sales and stockouts here.</p>';
     return;
   }
   const missed = last.items.map((item, index) => ({ ...item, index })).sort((a, b) => b.missed - a.missed)[0];
@@ -119,7 +123,7 @@ function renderLedger() {
     <strong>${money(last.net)}</strong><span>Weekly contribution</span>
     <p>${missed.missed ? `${escape(data.products[missed.index].name)} had the largest shortfall at ${number(missed.missed)} units.`
       : 'You met all recorded sales this week.'}</p></div>`;
-  $('journal').innerHTML = `<header class="section-head"><div><p class="eyebrow">AFTER THE BUY</p><h2>Season ledger</h2></div></header>
+  $('journal').innerHTML = `<header class="section-head"><h2>Season ledger</h2></header>
     <div class="journal-body">${[...state.ledger].reverse().map((entry) => `<details ${entry === last ? 'open' : ''}>
       <summary><span>Week of ${date(entry.date)}</span><span>${money(entry.net)} contribution</span></summary>
       <p class="small">Sales ${money(entry.revenue)} · Purchases ${money(entry.purchase)} · Holding ${money(entry.holding)} · Liquidation ${money(entry.salvage)}</p>
@@ -145,7 +149,8 @@ function renderHistory() {
   const product = Number($('history-product').value);
   const observations = data.history.slice(-26);
   const maximum = Math.max(1, ...observations.map((week) => week.units[product]));
-  $('history-chart').innerHTML = `<div class="bars" aria-hidden="true">${observations.map((week) =>
+  $('history-chart').innerHTML = `<div class="chart-scale" aria-hidden="true">${number(maximum)} units</div>
+    <div class="bars" aria-hidden="true">${observations.map((week) =>
     `<span title="${date(week.date)}: ${number(week.units[product])} units" style="--height:${100 * week.units[product] / maximum}%"></span>`).join('')}</div>
     <div class="chart-labels"><span>${date(observations[0].date)} 2011</span><span>${date(observations.at(-1).date)} 2011</span></div>
     <details><summary>View weekly values</summary><ul class="history-values">${observations.map((week) =>
@@ -155,6 +160,7 @@ function renderHistory() {
 function renderResearch() {
   const { validation, replay: heldOut } = data.study;
   const methods = ['recent', 'seasonal', 'model'];
+  const improvement = (1 - heldOut.mae.model / heldOut.mae.recent) * 100;
   $('analysis').innerHTML = `
     <div class="research-grid">
       <section class="panel"><header class="section-head"><div><p class="eyebrow">HISTORICAL SALES</p><h2>Demand before the holiday buy</h2></div></header>
@@ -162,7 +168,9 @@ function renderResearch() {
           <select id="history-product">${data.products.map((product, i) => `<option value="${i}">${escape(product.name)}</option>`).join('')}</select>
           <div id="history-chart"></div></div></section>
       <section class="panel"><header class="section-head"><div><p class="eyebrow">FORECAST ACCURACY</p><h2>How close were the forecasts?</h2></div></header>
-        <div class="research-body"><p>Mean absolute error in units per product-week. Lower is better.</p>
+        <div class="research-body">
+          <div class="finding"><strong>${improvement.toFixed(1)}%</strong><p>Lower holiday forecast error with the median model compared with the four-week average.</p></div>
+          <p>Mean absolute error in units per product-week.</p>
           <div class="scroll-table" tabindex="0" role="region" aria-label="Forecast accuracy">
           <table><thead><tr><th scope="col">Method</th><th scope="col">Validation</th><th scope="col">Holiday replay</th></tr></thead>
           <tbody>${methods.map((id) => `<tr><th scope="row">${POLICIES[id]}</th><td>${validation.mae[id]}</td><td>${heldOut.mae[id]}</td></tr>`).join('')}</tbody></table></div>
@@ -186,6 +194,11 @@ function chooseView(showResearch) {
   $('desk-tab').toggleAttribute('aria-current', !showResearch);
   $('analysis-tab').toggleAttribute('aria-current', showResearch);
   (showResearch ? $('analysis-tab') : $('desk-tab')).setAttribute('aria-current', 'page');
+  $('view-title').textContent = showResearch ? 'Inside the forecast' : 'The holiday buy';
+  $('view-period').textContent = showResearch ? 'FORECASTS & BUYING POLICIES' : 'UK GIFT RETAIL · OCT–NOV 2011';
+  $('view-description').textContent = showResearch
+    ? 'Explore past sales, compare forecast accuracy, and see how four buying strategies handled the same holiday season.'
+    : 'Run the buying desk for eight weeks. Order stock before each sales reveal and see how your decisions affect cash, fill rate, and leftover inventory.';
   if (showResearch) renderResearch();
 }
 
@@ -230,7 +243,7 @@ async function boot() {
       }
     }
   } catch {
-    announce('Saved progress could not be loaded. A fresh season is ready.');
+    announce('Saved progress could not be loaded. A fresh season is ready.', true);
   }
   $('scenario').innerHTML = data.scenarios.map((entry) =>
     `<option value="${entry.id}">${escape(entry.name)} · ${money(entry.budget)}</option>`).join('');
@@ -261,7 +274,7 @@ async function boot() {
     draft[Number(event.target.dataset.index)] = event.target.value === '' ? NaN : Number(event.target.value);
     updateSpend();
   });
-  $('order-content').addEventListener('click', (event) => {
+  $('desk').addEventListener('click', (event) => {
     const action = event.target.closest('button')?.id;
     if (action === 'prefill') {
       setupOrder();
@@ -284,5 +297,5 @@ async function boot() {
 
 boot().catch((error) => {
   console.error(error);
-  announce('Season data could not load. Open the app through the local server in the README.');
+  announce('Season data could not load. Open the app through the local server in the README.', true);
 });
