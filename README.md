@@ -1,0 +1,57 @@
+# Stockroom Stakes
+
+**You run the buying desk for a UK gift retailer during the 2011 holiday season.** Each Monday, you have a budget and eight products to stock. Place the order, reveal that week's recorded sales, and carry anything unsold into next week. At the end, compare your decisions with four automated buying policies.
+
+The season is based on **1,067,371 real transaction lines** from UCI Online Retail II. The financial outcomes are simulated using historical retail prices and stated purchasing, storage, and liquidation assumptions.
+
+![The Stockroom Stakes buying desk in week one](docs/buying-desk.webp)
+
+## Play the season
+
+Run this from the repository root. The app uses a checked-in replay and requires no Python packages or API keys.
+
+```bash
+python -m http.server 8765 --bind 127.0.0.1
+```
+
+Open [the buying desk](http://127.0.0.1:8765/). Change the suggested order, lock it, and look at the recap and ledger before you buy again. The browser saves completed weeks locally. After eight rounds, download the ledger as a CSV. Use **Research** to inspect historical sales, forecast errors, and policy results.
+
+## What the data showed
+
+A gradient-boosted median forecast reached **176.95 units of mean absolute error per product-week** on the October–November replay, versus **213.08** for a trailing four-week average. That is a **17.0% reduction** across 64 product-weeks. The same-week-last-year baseline had an MAE of **409.03**. The [methodology](docs/methodology.md) documents the time splits and which information each weekly forecast can use.
+
+With the same **£6,350 weekly purchase cap**, the forecast with a stock buffer produced the best simulated contribution and fill rate among the four tested policies:
+
+| Buying policy | Simulated contribution | Fill rate | Missed units |
+| --- | ---: | ---: | ---: |
+| Recent four-week average | £27,299.72 | 72.9% | 7,516 |
+| Same week last year | £26,847.57 | 79.7% | 5,643 |
+| Median forecast | £27,670.74 | 74.5% | 7,084 |
+| Forecast with buffer | £29,765.16 | 82.8% | 4,772 |
+
+The buffer generated **£2,465.44 more simulated contribution** than the recent-average policy under this budget. In the cash-squeeze scenario, the median policy contributed **£237.34 less** than the recent-average policy despite its lower forecast error. Forecast accuracy and the economics of a buying decision can rank methods differently.
+
+## Reproduce it
+
+The forecast build was verified with Python 3.14. The default command downloads the UCI archive into `data/`. To use a copy you already have, pass `--archive path/to/online-retail-ii.zip`.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+OMP_NUM_THREADS=2 python prepare.py
+```
+
+```bash
+node --test
+node benchmark.mjs
+```
+
+- `prepare.py` filters transaction lines, builds a weekly product panel, trains time-aware forecasts, and writes `data/season.json`.
+- `engine.mjs` prices the player's moves and the benchmark policies with the same settlement rules.
+- `app.mjs` runs the buying season and research dashboard in the browser.
+- [Research workbook](docs/research-workbook.md) gives you experiments to extend the project and make the portfolio story your own.
+
+## Data attribution
+
+Daqing Chen, *Online Retail II*, UCI Machine Learning Repository. The committed replay is an adaptation containing selected product descriptions, aggregated units, and modeled outputs. Source transaction data is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Dataset and citation](https://doi.org/10.24432/C5CG6D)

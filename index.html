@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101819">
+  <meta name="description" content="Run a giftware buying desk against eight weeks of historic UK retail sales.">
+  <title>Stockroom Stakes</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="./"><span class="mark" aria-hidden="true">▥</span> Stockroom Stakes</a>
+    <nav aria-label="Views">
+      <button class="nav-button" type="button" id="desk-tab" aria-current="page">Buying desk</button>
+      <button class="nav-button" type="button" id="analysis-tab">Research</button>
+    </nav>
+    <span class="source-note">UK GIFT RETAIL <span> / </span> 2011</span>
+  </header>
+  <main id="content">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">THE HOLIDAY BUY</p>
+        <h1>What would you stock?</h1>
+        <p>You have eight weeks and a fixed weekly budget. Buy inventory before sales are revealed, then see what sold, what sat, and what it cost you.</p>
+      </div>
+      <div class="scenario">
+        <label for="scenario">Weekly budget scenario</label>
+        <select id="scenario" disabled><option>Loading season…</option></select>
+        <button class="quiet" id="restart" type="button" disabled>Restart season</button>
+      </div>
+    </section>
+    <p id="notice" role="status" hidden></p>
+    <section id="desk" aria-label="Buying desk">
+      <div id="scoreboard" class="scoreboard"></div>
+      <div class="desk-grid">
+        <section class="panel order-panel" aria-labelledby="order-title">
+          <header class="section-head">
+            <div><p id="week-label" class="eyebrow"></p><h2 id="order-title" tabindex="-1">Purchase order</h2></div>
+            <p id="order-hint" class="small"></p>
+          </header>
+          <div id="order-content"></div>
+        </section>
+        <aside class="side">
+          <section class="panel season-panel">
+            <div class="section-head"><div><p class="eyebrow">OCT–NOV 2011</p><h2>Season timeline</h2></div></div>
+            <div id="timeline"></div>
+          </section>
+          <section class="panel dispatch" aria-labelledby="dispatch-title">
+            <div class="section-head"><div><p class="eyebrow">WEEKLY RECAP</p><h2 id="dispatch-title">From the stockroom</h2></div></div>
+            <div id="dispatch"></div>
+          </section>
+        </aside>
+      </div>
+      <section id="journal" class="panel journal" hidden></section>
+    </section>
+    <section id="analysis" aria-label="Research" hidden></section>
+    <noscript><p>This simulator needs JavaScript to run.</p></noscript>
+  </main>
+  <footer>
+    <span>Historical UK sales by Daqing Chen, UCI Machine Learning Repository</span>
+    <a href="https://doi.org/10.24432/C5CG6D">Dataset ↗</a>
+    <a href="./docs/methodology.md">Methodology ↗</a>
+  </footer>
+</body>
+</html>
