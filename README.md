@@ -2,6 +2,8 @@
 
 **[Play the live demo](https://igoldin670.github.io/stockroom-stakes/)**
 
+[Open the model notebook](notebooks/sales-forecasting.ipynb) to see how the game predicts sales and how those predictions held up.
+
 **You run the buying desk for a UK gift retailer during the 2011 holiday season.** Each Monday, you have a budget and eight products to stock. Place the order, reveal that week's recorded sales, and carry anything unsold into next week. At the end, compare your decisions with four automated buying policies.
 
 The season is based on **1,067,371 real transaction lines** from UCI Online Retail II. The financial outcomes are simulated using historical retail prices and stated purchasing, storage, and liquidation assumptions.
@@ -16,7 +18,7 @@ Open the [live demo](https://igoldin670.github.io/stockroom-stakes/), or serve t
 python -m http.server 8765 --bind 127.0.0.1
 ```
 
-For local play, open [the buying desk on localhost](http://127.0.0.1:8765/). Change the suggested order, lock it, and look at the recap and ledger before you buy again. The browser saves completed weeks locally. After eight rounds, download the ledger as a CSV. Use **Research** to inspect historical sales, forecast errors, and policy results.
+For local play, open [the simulator on localhost](http://127.0.0.1:8765/). First-time players see a **How to play** screen with a sample order. Choose **Start buying**, lock an order, and look at the recap and ledger before you buy again. The browser saves completed weeks locally. After eight rounds, download the ledger as a CSV. Use **Research** to inspect historical sales, forecast errors, and policy results.
 
 ## What the data showed
 
@@ -48,6 +50,17 @@ OMP_NUM_THREADS=2 python prepare.py
 node --test
 node benchmark.mjs
 ```
+
+### Run the notebook
+
+From the repository root, with the same virtual environment active:
+
+```bash
+python -m pip install jupyterlab matplotlib
+jupyter lab notebooks/sales-forecasting.ipynb
+```
+
+Use **Run → Run All Cells** to train the models, compare the predictions, and plot one product's sales. The notebook uses the archive in `data/` or downloads it on the first run. To use a different local copy, set `STOCKROOM_ARCHIVE` to its absolute path before starting Jupyter.
 
 - `prepare.py` filters transaction lines, builds a weekly product panel, trains time-aware forecasts, and writes `data/season.json`.
 - `engine.mjs` prices the player's moves and the benchmark policies with the same settlement rules.

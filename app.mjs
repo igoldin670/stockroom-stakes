@@ -188,18 +188,27 @@ function renderResearch() {
   $('history-product').addEventListener('change', renderHistory);
 }
 
-function chooseView(showResearch) {
-  $('analysis').hidden = !showResearch;
-  $('desk').hidden = showResearch;
-  $('desk-tab').toggleAttribute('aria-current', !showResearch);
-  $('analysis-tab').toggleAttribute('aria-current', showResearch);
-  (showResearch ? $('analysis-tab') : $('desk-tab')).setAttribute('aria-current', 'page');
-  $('view-title').textContent = showResearch ? 'Inside the forecast' : 'The holiday buy';
-  $('view-period').textContent = showResearch ? 'FORECASTS & BUYING POLICIES' : 'UK GIFT RETAIL · OCT–NOV 2011';
-  $('view-description').textContent = showResearch
-    ? 'Explore past sales, compare forecast accuracy, and see how four buying strategies handled the same holiday season.'
-    : 'Run the buying desk for eight weeks. Order stock before each sales reveal and see how your decisions affect cash, fill rate, and leftover inventory.';
-  if (showResearch) renderResearch();
+const viewCopy = {
+  welcome: ['Run the holiday shop', 'You have eight weeks to stock a gift shop. How much should you buy before you know what will sell?'],
+  desk: ['The holiday buy', 'Order stock before each sales reveal and see how your decisions affect cash, fill rate, and leftover inventory.'],
+  analysis: ['Inside the forecast', 'Explore past sales, compare forecast accuracy, and see how four buying strategies handled the same holiday season.'],
+};
+
+function chooseView(view, moveFocus = true) {
+  for (const name of Object.keys(viewCopy)) {
+    $(name).hidden = view !== name;
+    if (view === name) $(`${name}-tab`).setAttribute('aria-current', 'page');
+    else $(`${name}-tab`).removeAttribute('aria-current');
+  }
+  const [title, description] = viewCopy[view];
+  $('view-title').textContent = title;
+  $('view-description').textContent = description;
+  $('view-period').textContent = view === 'analysis' ? 'FORECASTS & BUYING POLICIES' : 'UK GIFT RETAIL · OCT–NOV 2011';
+  if (view === 'analysis') renderResearch();
+  if (view === 'welcome') {
+    $('start-label').textContent = state.ledger.length ? 'Resume season' : 'Start buying';
+  }
+  if (moveFocus) $('view-title').focus();
 }
 
 function reset(nextScenario) {
@@ -261,8 +270,11 @@ async function boot() {
   $('restart').addEventListener('click', () => {
     if (!state.ledger.length || window.confirm('Restart and clear the current season?')) reset(scenario);
   });
-  $('desk-tab').addEventListener('click', () => chooseView(false));
-  $('analysis-tab').addEventListener('click', () => chooseView(true));
+  for (const view of Object.keys(viewCopy)) {
+    $(`${view}-tab`).addEventListener('click', () => chooseView(view));
+  }
+  $('start-season').disabled = false;
+  $('start-season').addEventListener('click', () => chooseView('desk'));
   $('order-content').addEventListener('change', (event) => {
     if (event.target.id !== 'policy') return;
     policy = event.target.value;
@@ -293,6 +305,7 @@ async function boot() {
   });
   setupOrder();
   renderDesk();
+  chooseView(state.ledger.length ? 'desk' : 'welcome', false);
 }
 
 boot().catch((error) => {

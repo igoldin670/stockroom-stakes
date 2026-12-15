@@ -15,7 +15,8 @@
     <div class="masthead-inner">
       <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Stockroom Stakes</a>
       <nav aria-label="Views">
-        <button class="nav-button" type="button" id="desk-tab" aria-current="page" aria-controls="desk">Buying desk</button>
+        <button class="nav-button" type="button" id="welcome-tab" aria-current="page" aria-controls="welcome">How to play</button>
+        <button class="nav-button" type="button" id="desk-tab" aria-controls="desk">Buying desk</button>
         <button class="nav-button" type="button" id="analysis-tab" aria-controls="analysis">Research</button>
       </nav>
       <a class="source-note" href="https://doi.org/10.24432/C5CG6D">UCI Online Retail II <span aria-hidden="true">↗</span></a>
@@ -25,12 +26,35 @@
     <section class="intro" aria-labelledby="view-title">
       <div class="intro-copy">
         <p class="eyebrow" id="view-period">UK GIFT RETAIL · OCT–NOV 2011</p>
-        <h1 id="view-title">The holiday buy</h1>
-        <p id="view-description">Run the buying desk for eight weeks. Order stock before each sales reveal and see how your decisions affect cash, fill rate, and leftover inventory.</p>
+        <h1 id="view-title" tabindex="-1">Run the holiday shop</h1>
+        <p id="view-description">You have eight weeks to stock a gift shop. How much should you buy before you know what will sell?</p>
       </div>
     </section>
     <p id="notice" role="status" class="visually-hidden"></p>
-    <section id="desk" aria-label="Buying desk">
+    <section id="welcome" aria-labelledby="welcome-title">
+      <div class="welcome-main panel">
+        <h2 id="welcome-title">Your first round</h2>
+        <ol class="welcome-steps">
+          <li><strong>Choose what to buy</strong><p>Use the suggested quantities or edit them. Keep the order within your weekly budget.</p></li>
+          <li><strong>Reveal sales</strong><p>Click <b>Lock order &amp; reveal sales</b> to see what sold in that week of 2011.</p></li>
+          <li><strong>Check the results</strong><p>Too little stock costs you sales. Leftovers carry into next week and cost money to store.</p></li>
+        </ol>
+        <div class="welcome-action">
+          <button class="primary" type="button" id="start-season" disabled><span id="start-label">Start buying</span><span aria-hidden="true">→</span></button>
+          <p class="small">Try your first round in about a minute.</p>
+        </div>
+      </div>
+      <aside class="welcome-example panel" aria-labelledby="example-title">
+        <h2 id="example-title">One order, two outcomes</h2>
+        <p>You order <strong>100 candle holders.</strong></p>
+        <dl class="outcomes">
+          <div><dt>If shoppers want 120</dt><dd>Sell 100. Miss 20 sales.</dd></div>
+          <div><dt>If shoppers want 80</dt><dd>Sell 80. Carry 20 into next week.</dd></div>
+        </dl>
+        <p class="small">The game uses real sales records and simulated costs. At the end, compare your earnings and stockouts with four automated strategies.</p>
+      </aside>
+    </section>
+    <section id="desk" aria-label="Buying desk" hidden>
       <div id="scoreboard" class="scoreboard"></div>
       <div class="desk-grid">
         <section class="panel order-panel" aria-labelledby="order-title">

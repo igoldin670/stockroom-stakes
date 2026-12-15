@@ -16,10 +16,20 @@ FIRST_WEEK = pd.Timestamp("2009-12-07")
 VALIDATION = pd.Timestamp("2011-08-01")
 REPLAY = pd.Timestamp("2011-10-10")
 LAST_WEEK = pd.Timestamp("2011-11-28")
+VALIDATION_STOP = pd.Timestamp("2011-09-26")
+REPLAY_STOP = LAST_WEEK + pd.Timedelta(days=7)
 FEATURES = [
     "sku_index", "price_pence", "week_sin", "week_cos", "lag1", "lag2",
     "lag4", "lag8", "lag52", "average4", "average8",
 ]
+
+
+def download_archive(archive):
+    if not archive.exists():
+        archive.parent.mkdir(parents=True, exist_ok=True)
+        partial = archive.with_suffix(".download")
+        urllib.request.urlretrieve(SOURCE, partial)
+        partial.replace(archive)
 
 
 def load_lines(archive):
@@ -38,7 +48,7 @@ def load_lines(archive):
         lines["Country"].eq("United Kingdom") & merchandise
         & ~lines["Invoice"].astype(str).str.upper().str.startswith("C")
         & lines["Quantity"].gt(0) & lines["Price"].gt(0)
-        & lines["date"].ge(FIRST_WEEK) & lines["date"].lt(LAST_WEEK + pd.Timedelta(days=7))
+        & lines["date"].ge(FIRST_WEEK) & lines["date"].lt(REPLAY_STOP)
     )
     lines = lines.loc[completed_sales].copy()
     lines["week"] = lines["date"].dt.normalize() - pd.to_timedelta(lines["date"].dt.day_of_week, unit="D")
@@ -77,17 +87,24 @@ def build_panel(lines):
     return panel, products
 
 
-def score_window(panel, start, stop):
+def fit_forecasters(panel, start):
     train = panel[(panel["week"] < start) & panel["average8"].notna()]
-    scored = panel[panel["week"].ge(start) & panel["week"].lt(stop)].copy()
-    scored["recent"] = scored["average4"].round().astype(int)
-    scored["seasonal"] = scored["lag52"].fillna(scored["recent"]).astype(int)
+    models = {}
     for quantile, label in [(0.5, "model"), (0.8, "buffer")]:
         model = HistGradientBoostingRegressor(
             loss="quantile", quantile=quantile, max_iter=120, max_leaf_nodes=12,
             l2_regularization=1, random_state=42,
         )
         model.fit(train[FEATURES], train["units"])
+        models[label] = model
+    return models
+
+
+def score_window(panel, start, stop, models):
+    scored = panel[panel["week"].ge(start) & panel["week"].lt(stop)].copy()
+    scored["recent"] = scored["average4"].round().astype(int)
+    scored["seasonal"] = scored["lag52"].fillna(scored["recent"]).astype(int)
+    for label, model in models.items():
         scored[label] = np.maximum(0, np.rint(model.predict(scored[FEATURES]))).astype(int)
     # Separately trained quantiles can cross. The higher target must never be the lower buy.
     scored["buffer"] = scored[["model", "buffer"]].max(axis=1)
@@ -114,9 +131,8 @@ def summarize(scored, products):
 def build_data(archive):
     lines, raw_count = load_lines(archive)
     panel, products = build_panel(lines)
-    validation_end = pd.Timestamp("2011-09-26")
-    validation = score_window(panel, VALIDATION, validation_end)
-    replay = score_window(panel, REPLAY, LAST_WEEK + pd.Timedelta(days=7))
+    validation = score_window(panel, VALIDATION, VALIDATION_STOP, fit_forecasters(panel, VALIDATION))
+    replay = score_window(panel, REPLAY, REPLAY_STOP, fit_forecasters(panel, REPLAY))
     prior = panel[panel["week"].lt(VALIDATION)]
     weekly_buy = (prior["units"] * prior["sku"].map({p["id"]: p["cost"] for p in products})).groupby(prior["week"]).sum()
     budget = int(round(weekly_buy.tail(12).median() / 5_000) * 5_000)
@@ -155,11 +171,7 @@ def main():
     args.add_argument("--archive", type=Path, default=Path("data/online-retail-ii.zip"))
     args.add_argument("--output", type=Path, default=Path("data/season.json"))
     config = args.parse_args()
-    if not config.archive.exists():
-        config.archive.parent.mkdir(parents=True, exist_ok=True)
-        partial = config.archive.with_suffix(".download")
-        urllib.request.urlretrieve(SOURCE, partial)
-        partial.replace(config.archive)
+    download_archive(config.archive)
     result = build_data(config.archive)
     config.output.parent.mkdir(parents=True, exist_ok=True)
     config.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
