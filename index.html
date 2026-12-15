@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f6f9">
+  <meta name="theme-color" content="#faf8f2">
   <meta name="description" content="Run a giftware buying desk against eight weeks of historic UK retail sales.">
   <title>Stockroom Stakes</title>
   <link rel="stylesheet" href="./style.css">
@@ -15,81 +15,73 @@
     <div class="masthead-inner">
       <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Stockroom Stakes</a>
       <nav aria-label="Views">
-        <button class="nav-button" type="button" id="welcome-tab" aria-current="page" aria-controls="welcome">How to play</button>
+        <button class="nav-button" type="button" id="welcome-tab" aria-current="page" aria-controls="welcome">Practice</button>
         <button class="nav-button" type="button" id="desk-tab" aria-controls="desk">Buying desk</button>
         <button class="nav-button" type="button" id="analysis-tab" aria-controls="analysis">Research</button>
       </nav>
-      <a class="source-note" href="https://doi.org/10.24432/C5CG6D">UCI Online Retail II <span aria-hidden="true">↗</span></a>
+      <button class="rules-link" id="rules-open" type="button" aria-haspopup="dialog">How to play</button>
     </div>
   </header>
   <main id="content" tabindex="-1">
-    <section class="intro" aria-labelledby="view-title">
-      <div class="intro-copy">
-        <p class="eyebrow" id="view-period">UK GIFT RETAIL · OCT–NOV 2011</p>
-        <h1 id="view-title" tabindex="-1">Run the holiday shop</h1>
-        <p id="view-description">You have eight weeks to stock a gift shop. How much should you buy before you know what will sell?</p>
-      </div>
-    </section>
+    <dialog id="rules" aria-labelledby="rules-title">
+      <form method="dialog"><button class="secondary" autofocus>Close</button></form>
+      <h2 id="rules-title">How to play</h2>
+      <ol>
+        <li><strong>Practice with one item.</strong> Adjust the quantity, reveal sales and try again. Practice has its own budget and example sales.</li>
+        <li><strong>Start the eight-week season.</strong> Use the forecasts to order eight products. The suggested order accounts for stock you already have and your weekly budget.</li>
+        <li><strong>Lock your order.</strong> See what sold in that week of 2011. Missed sales are lost. Extra stock carries over for a fee. Your budget resets each week.</li>
+        <li><strong>Compare your results.</strong> After week eight you sell off leftovers at a discount. See how much you earned after inventory costs and compare your score with four strategies.</li>
+      </ol>
+      <p>Your browser saves each completed week on this device.</p>
+    </dialog>
     <p id="notice" role="status" class="visually-hidden"></p>
-    <section id="welcome" aria-labelledby="welcome-title">
-      <div class="tour-panel panel">
-        <h2 id="welcome-title">Example order</h2>
-        <div id="tour-visual" class="tour-visual" aria-hidden="true">
-          <div class="tour-scene tour-greeting">
-            <p>Welcome to the buying desk</p>
-            <span>Follow one order from the budget to the season ledger.</span>
-          </div>
-          <div class="tour-scene" hidden>
-            <p class="tour-scene-title">1. Choose what to buy</p>
-            <div class="tour-receipt">
-              <div><span>Candle holders</span><strong class="tour-detail">100 units</strong></div>
-              <div><span>Order cost</span><strong class="tour-detail">£160</strong></div>
-            </div>
-            <div class="tour-budget">
-              <div><span>Weekly budget</span><strong class="tour-detail">£90 of £250 left</strong></div>
-              <div class="tour-budget-track"><span></span></div>
-            </div>
-          </div>
-          <div class="tour-scene" hidden>
-            <p class="tour-scene-title">2. Reveal sales</p>
-            <div class="tour-lock">Lock order &amp; reveal sales <span>→</span></div>
-            <div class="tour-pair">
-              <div class="tour-detail"><strong>120</strong><span>units requested</span></div>
-              <div class="tour-detail"><strong>100</strong><span>units sold</span></div>
+    <section id="welcome" aria-label="Practice round">
+      <figure class="product-photo">
+        <img src="./assets/candle-holders.webp" alt="White ceramic heart candle holders on a deep red shop counter" fetchpriority="high">
+        <figcaption>Heart candle holders <span>£1.60 each</span></figcaption>
+      </figure>
+      <div class="practice">
+        <div id="practice-intro">
+          <h1 id="welcome-title" tabindex="-1">How many would you buy?</h1>
+          <p class="lead">Practice with £250 before the eight-week season. Can you sell out without missing a sale?</p>
+        </div>
+        <form id="practice-form" novalidate>
+          <div class="quantity-line">
+            <label for="practice-quantity">Candle holders</label>
+            <div class="stepper">
+              <button type="button" id="fewer" aria-label="Buy 10 fewer" disabled></button>
+              <input id="practice-quantity" type="number" min="0" step="1" inputmode="numeric" value="100" required aria-describedby="practice-error" disabled>
+              <button type="button" id="more" aria-label="Buy 10 more" disabled></button>
             </div>
           </div>
-          <div class="tour-scene" hidden>
-            <p class="tour-scene-title">3. Check the season ledger</p>
-            <p class="tour-result"><strong>20</strong><span>missed sales</span></p>
-            <p class="tour-result-note">You sold all 100 candle holders. The ledger shows where you ran short.</p>
-          </div>
+          <input id="practice-slider" type="range" min="0" value="100" aria-label="Candle holder quantity" disabled>
+          <div class="range-ends" aria-hidden="true"><span>0</span><span id="practice-max"></span></div>
+          <dl class="totals">
+            <div><dt>Order cost</dt><dd id="practice-cost"></dd></div>
+            <div><dt>Budget left</dt><dd id="practice-left" aria-live="polite"></dd></div>
+          </dl>
+          <p id="practice-error" role="alert" hidden></p>
+          <button class="primary" id="practice-buy" disabled>Buy &amp; reveal sales</button>
+        </form>
+        <div id="practice-result" hidden>
+          <h1 id="outcome" tabindex="-1"></h1>
+          <p id="outcome-explanation"></p>
+          <dl class="totals" id="practice-receipt"></dl>
+          <button type="button" class="secondary" id="retry">Try another quantity</button>
         </div>
-        <div id="tour-progress" aria-hidden="true"><span id="tour-fill"></span></div>
-        <div class="welcome-action">
-          <button class="primary" type="button" id="start-season" disabled><span id="start-label">Start buying</span><span aria-hidden="true">→</span></button>
-          <button class="secondary" type="button" id="tour-playback" hidden>Replay tour</button>
-        </div>
-      </div>
-      <div class="welcome-main panel">
-        <h2>Your first round</h2>
-        <ol class="welcome-steps">
-          <li><strong>Choose what to buy</strong><p>Use the suggestions or edit them. In this example, 100 candle holders cost £160 and leave £90 in your £250 budget.</p></li>
-          <li><strong>Reveal sales</strong><p>Click <b>Lock order &amp; reveal sales</b>. If shoppers want 120, you sell 100 and miss 20 sales.</p></li>
-          <li><strong>Check the results</strong><p>Too little stock costs you sales. Leftovers carry into next week and cost money to store.</p></li>
-        </ol>
-        <div class="welcome-example">
-          <h3>What if you'd sold fewer?</h3>
-          <p>If shoppers want 80, you sell 80 and carry 20 into next week.</p>
-        </div>
-        <p class="small">The game uses real sales records and simulated costs. At the end, compare your earnings and stockouts with four automated strategies.</p>
+        <button type="button" class="text-button" id="start-season" disabled>Skip to the season</button>
       </div>
     </section>
+    <div class="intro" hidden>
+      <h1 id="view-title" tabindex="-1"></h1>
+      <p id="view-description"></p>
+    </div>
     <section id="desk" aria-label="Buying desk" hidden>
       <div id="scoreboard" class="scoreboard"></div>
       <div class="desk-grid">
         <section class="panel order-panel" aria-labelledby="order-title">
           <header class="section-head">
-            <div><p id="week-label" class="eyebrow"></p><h2 id="order-title" tabindex="-1">Purchase order</h2></div>
+            <div><p id="week-label" class="week-note"></p><h2 id="order-title" tabindex="-1">Purchase order</h2></div>
             <p id="order-hint" class="small"></p>
           </header>
           <div id="order-content"></div>
@@ -123,8 +115,9 @@
   </main>
   <footer>
     <span>Historical UK sales by Daqing Chen, UCI Machine Learning Repository</span>
-    <a href="https://doi.org/10.24432/C5CG6D">Dataset ↗</a>
-    <a href="https://github.com/igoldin670/stockroom-stakes/blob/main/docs/methodology.md">Methodology ↗</a>
+    <a href="https://doi.org/10.24432/C5CG6D">Dataset</a>
+    <a href="https://github.com/igoldin670/stockroom-stakes/blob/main/docs/methodology.md">Methodology</a>
+    <a href="https://github.com/igoldin670/stockroom-stakes/blob/main/notebooks/sales-forecasting.ipynb">Model notebook</a>
   </footer>
 </body>
 </html>

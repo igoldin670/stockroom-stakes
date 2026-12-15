@@ -38,6 +38,17 @@ export function suggestedOrder(products, stock, target, budget) {
   return scaled;
 }
 
+export function itemSales(product, available, demand, finalWeek = false) {
+  const sold = Math.min(available, demand);
+  const remaining = available - sold;
+  return {
+    demand, sold, remaining, missed: demand - sold,
+    revenue: sold * product.price,
+    holding: finalWeek ? 0 : remaining * product.holding,
+    salvage: finalWeek ? remaining * product.salvage : 0,
+  };
+}
+
 export function settle(data, state, orders, budget) {
   const { products, weeks } = data;
   const week = weeks[state.ledger.length];
@@ -52,14 +63,7 @@ export function settle(data, state, orders, budget) {
   const items = products.map((product, index) => {
     const available = state.stock[index] + orders[index];
     const demand = week.actual[index];
-    const sold = Math.min(available, demand);
-    const remaining = available - sold;
-    return {
-      demand, sold, remaining, missed: demand - sold,
-      revenue: sold * product.price,
-      holding: finalWeek ? 0 : remaining * product.holding,
-      salvage: finalWeek ? remaining * product.salvage : 0,
-    };
+    return itemSales(product, available, demand, finalWeek);
   });
   const revenue = sum(items.map((item) => item.revenue));
   const holding = sum(items.map((item) => item.holding));

@@ -18,7 +18,9 @@ Open the [live demo](https://igoldin670.github.io/stockroom-stakes/), or serve t
 python -m http.server 8765 --bind 127.0.0.1
 ```
 
-For local play, open [the simulator on localhost](http://127.0.0.1:8765/). The **How to play** screen previews a sample order, sale, and ledger. You can pause, skip, or replay the tour. Choose **Start buying** to enter the real season, then lock an order and check the recap before you buy again. The browser saves completed weeks locally. After eight rounds, download the ledger as a CSV. Use **Research** to inspect historical sales, forecast errors, and policy results.
+For local play, open [the simulator on localhost](http://127.0.0.1:8765/). In **Practice**, spend up to £250 on candle holders at £1.60 each. Change the quantity and select **Buy & reveal sales**. Retry the same example to compare missed sales, storage charges and earnings. Practice uses illustrative demand and its own budget.
+
+Select **Start the season** to buy eight products against real historical sales. The browser saves completed weeks locally. **Practice** stays available during a season. After eight rounds, download the ledger as a CSV. Use **Research** to inspect historical sales, forecast errors and policy results.
 
 ## What the data showed
 
@@ -69,12 +71,12 @@ Use **Run → Run All Cells** to train the models, compare the predictions, and 
 
 ## Interface design
 
-The dashboard draws on the metric cards, grouped controls and data tables in [21st.dev's dashboard collection](https://21st.dev/community/components/explore/ui-dashboard). The interface uses HTML, CSS and JavaScript. The [cover photo](assets/holiday-giftware.webp) was created for this project with OpenAI's built-in image generator.
+The redesign follows [Impeccable](https://github.com/pbakaus/impeccable) guidance for interactive onboarding and accessible controls. The site serves Newsreader and DM Sans locally under the SIL Open Font License. The [practice photograph](assets/candle-holders.webp) was created for this project using OpenAI’s built-in image generator.
 
 <details>
-<summary>Cover image prompt</summary>
+<summary>Practice photograph prompt</summary>
 
-Use case: photorealistic-natural. Asset: wide website cover for Stockroom Stakes, a UK holiday giftware inventory simulator. Create an editorial still-life photograph in a boutique retailer's stockroom just before the holiday rush: neatly stacked unbranded kraft gift boxes with deep aubergine and cream ribbon, one ceramic ivory cake pedestal, a single small brass ornament, curled ribbon and a subtle evergreen sprig. Natural material texture, soft directional warm window light, rich shadow. Background matte deep ink aubergine (#211b32) especially on the left so it blends into a website banner. Landscape 3:2 with the object group across the right two-thirds, objects vertically clustered near the center for a wide crop. A sophisticated independent-shop holiday catalog, actual camera photograph, restrained props, no people, no lettering, no branding, no watermark, no UI.
+Portrait orientation 4:5 fine art product photograph for a British independent holiday gift shop, full bleed. A sculptural white glazed ceramic heart-shaped tea light holder hanging from a thin rustic twine loop, standing upright on a dark red wooden counter, a warm lit tea light visible through the open heart cutout. A second matching unlit holder behind it to the right softly out of focus. Deep cherry red, oxblood background and counter, generous red breathing room at the top and edges, soft rich light from upper left, tactile artisan ceramic texture, subtle film grain. Hero object fully visible and fills middle of photograph, clear silhouette, off-white wax light, tactile handmade 2011 gift shop product still life. No writing, letters, labels, logos, people, patterns, border or UI. Vertical editorial studio image.
 
 </details>
 

@@ -1,4 +1,4 @@
-import { POLICIES, benchmark, initialState, orderCost, replay, settle, suggestedOrder, sum } from './engine.mjs';
+import { POLICIES, itemSales, benchmark, initialState, orderCost, replay, settle, suggestedOrder, sum } from './engine.mjs';
 
 const $ = (id) => document.getElementById(id);
 const pounds = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 2 });
@@ -12,16 +12,12 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
 })[char]);
 const storageKey = 'stockroom-stakes-v1';
 const tourSeenKey = 'stockroom-stakes-tour-seen';
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const tourScenes = Array.from(document.querySelectorAll('.tour-scene'));
-const lastTourScene = tourScenes.length - 1;
-
 let data;
 let scenario;
 let state;
 let draft;
 let policy = 'model';
-let tourAnimation;
+
 
 function announce(message, show = false) {
   $('notice').textContent = message;
@@ -89,7 +85,7 @@ function renderDesk() {
         <div class="spend-line"><p id="order-spend"></p><span>of ${money(scenario.budget)}</span></div>
         <progress id="budget-meter" max="${scenario.budget}" aria-label="Budget used"></progress>
         <p class="small" id="order-message" aria-live="polite"></p>
-        <button class="primary" type="button" id="commit">Lock order &amp; reveal sales <span aria-hidden="true">→</span></button>
+        <button class="primary" type="button" id="commit">Lock order &amp; reveal sales</button>
       </div>`;
     updateSpend();
   } else {
@@ -168,11 +164,11 @@ function renderResearch() {
   const improvement = (1 - heldOut.mae.model / heldOut.mae.recent) * 100;
   $('analysis').innerHTML = `
     <div class="research-grid">
-      <section class="panel"><header class="section-head"><div><p class="eyebrow">HISTORICAL SALES</p><h2>Demand before the holiday buy</h2></div></header>
+      <section class="panel"><header class="section-head"><div><h2>Weekly sales before the season</h2></div></header>
         <div class="research-body"><label for="history-product">Product</label>
           <select id="history-product">${data.products.map((product, i) => `<option value="${i}">${escape(product.name)}</option>`).join('')}</select>
           <div id="history-chart"></div></div></section>
-      <section class="panel"><header class="section-head"><div><p class="eyebrow">FORECAST ACCURACY</p><h2>How close were the forecasts?</h2></div></header>
+      <section class="panel"><header class="section-head"><div><h2>Forecast accuracy</h2></div></header>
         <div class="research-body">
           <div class="finding"><strong>${improvement.toFixed(1)}%</strong><p>Lower holiday forecast error with the median model compared with the four-week average.</p></div>
           <p>Mean absolute error in units per product-week.</p>
@@ -185,7 +181,7 @@ function renderResearch() {
             ${data.products.map((p) => `<tr><th scope="row">${escape(p.name)}</th>${methods.map((id) => `<td>${heldOut.byProduct[p.id][id]}</td>`).join('')}</tr>`).join('')}
           </tbody></table></div></details></div></section>
     </div>
-    <section class="panel research-results"><header class="section-head"><div><p class="eyebrow">SIMULATED ECONOMICS</p><h2>Which buying policy paid off?</h2></div></header>
+    <section class="panel research-results"><header class="section-head"><div><h2>Buying strategies</h2></div></header>
       <div class="research-body"><p>${escape(scenario.name)} · ${money(scenario.budget)} per week. All strategies face the same prices, costs, and recorded sales.</p>
       ${strategyTable(state.ledger.length === data.weeks.length)}
       <p>Historical sales stand in for demand. Wholesale costs, storage costs, and liquidation values are scenario assumptions.</p></div></section>`;
@@ -194,45 +190,104 @@ function renderResearch() {
 }
 
 const viewCopy = {
-  welcome: ['Run the holiday shop', 'You have eight weeks to stock a gift shop. How much should you buy before you know what will sell?'],
-  desk: ['The holiday buy', 'Order stock before each sales reveal and see how your decisions affect cash, fill rate, and leftover inventory.'],
-  analysis: ['Inside the forecast', 'Explore past sales, compare forecast accuracy, and see how four buying strategies handled the same holiday season.'],
+  welcome: [],
+  desk: ['Buying desk', 'Stock eight products each week. Keep your order within budget, then reveal the recorded sales.'],
+  analysis: ['Research', 'Explore historical sales and compare four buying strategies over the same eight weeks.'],
 };
 
-function updateTourControls() {
-  const paused = tourAnimation?.playState === 'paused';
-  $('tour-visual').classList.toggle('tour-paused', paused);
-  $('tour-playback').hidden = reducedMotion.matches;
-  $('tour-playback').textContent = tourAnimation ? (paused ? 'Resume tour' : 'Pause tour') : 'Replay tour';
-  $('start-label').textContent = tourAnimation ? 'Skip to buying desk' : (state.ledger.length ? 'Resume season' : 'Start buying');
+// Illustrative quantities and prices, in pence. Each retry faces the same demand.
+const practiceProduct = { cost: 160, price: 295, holding: 5 };
+const practiceBudget = 25000;
+const practiceDemand = 120;
+const maximum = Math.floor(practiceBudget / practiceProduct.cost);
+const quantity = $('practice-quantity');
+const slider = $('practice-slider');
+
+function seasonLabel() {
+  if (state.ledger.length === data.weeks.length) return 'View season results';
+  if (state.ledger.length) return 'Resume season';
+  return $('practice-result').hidden ? 'Skip to the season' : 'Start the season';
 }
 
-function showTourScene(index, play = false) {
-  if (tourAnimation) {
-    tourAnimation.onfinish = null;
-    tourAnimation.cancel();
-    tourAnimation = undefined;
+function pricePracticeOrder() {
+  const units = quantity.valueAsNumber;
+  const valid = quantity.validity.valid && Number.isSafeInteger(units);
+  const cost = units * practiceProduct.cost;
+  if (valid) slider.value = units;
+  slider.style.setProperty('--amount', `${100 * slider.value / maximum}%`);
+  $('practice-cost').textContent = valid ? money(cost) : '—';
+  $('practice-left').textContent = valid ? money(practiceBudget - cost) : '—';
+  $('practice-buy').disabled = !valid;
+  $('fewer').disabled = valid && units === 0;
+  $('more').disabled = valid && units === maximum;
+  $('practice-error').hidden = valid;
+  $('practice-error').textContent = valid ? '' : `Enter a whole number from 0 to ${maximum} to stay within £250.`;
+  quantity.setAttribute('aria-invalid', String(!valid));
+  return valid;
+}
+
+function adjustPracticeOrder(change) {
+  const current = quantity.validity.valid ? quantity.valueAsNumber : Number(slider.value);
+  quantity.value = Math.max(0, Math.min(maximum, current + change));
+  pricePracticeOrder();
+}
+
+function revealPractice(event) {
+  event.preventDefault();
+  if (!pricePracticeOrder()) return;
+  const units = quantity.valueAsNumber;
+  const sale = itemSales(practiceProduct, units, practiceDemand);
+  const cost = units * practiceProduct.cost;
+  let headline = 'A perfect order.';
+  let explanation = 'You stocked exactly what shoppers wanted. Every candle holder sold.';
+  if (sale.missed) {
+    headline = `${sale.missed} missed ${sale.missed === 1 ? 'sale' : 'sales'}.`;
+    explanation = `Shoppers wanted ${sale.demand}. You had ${units} to sell. Try ordering more to serve the remaining shoppers.`;
+  } else if (sale.remaining) {
+    headline = `${sale.remaining} left on the shelf.`;
+    explanation = `Shoppers bought ${sale.sold}. Storing the extras costs ${money(sale.holding)} this week. Try a smaller order.`;
   }
-  tourScenes.forEach((scene, position) => { scene.hidden = position !== index; });
-  $('tour-visual').classList.toggle('tour-running', play);
-  const progress = $('tour-fill');
-  const end = `scaleX(${index / lastTourScene})`;
-  progress.style.transform = end;
-  if (play) {
-    const start = `scaleX(${Math.max(0, index - 1) / lastTourScene})`;
-    tourAnimation = progress.animate([{ transform: start }, { transform: end }], {
-      duration: index === 0 ? 1_400 : 5_000,
-    });
-    tourAnimation.onfinish = () => {
-      const hasNextScene = index < lastTourScene;
-      showTourScene(hasNextScene ? index + 1 : index, hasNextScene);
-    };
-  }
-  updateTourControls();
+  $('outcome').textContent = headline;
+  $('outcome-explanation').textContent = explanation;
+  const totals = [
+    ['Units sold', `${sale.sold} of ${units} bought`],
+    ['Sales at £2.95 each', money(sale.revenue)],
+    ['Purchase and storage', money(cost + sale.holding)],
+    ['After costs', money(sale.revenue - cost - sale.holding)],
+  ];
+  $('practice-receipt').innerHTML = totals.map(([label, value]) =>
+    `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+  $('practice-intro').hidden = true;
+  $('practice-form').hidden = true;
+  $('practice-result').hidden = false;
+  $('start-season').textContent = seasonLabel();
+  $('outcome').focus();
+}
+
+function setupPractice() {
+  quantity.max = slider.max = maximum;
+  $('practice-max').textContent = `${maximum} units`;
+  quantity.disabled = slider.disabled = false;
+  quantity.addEventListener('input', pricePracticeOrder);
+  slider.addEventListener('input', () => {
+    quantity.value = slider.value;
+    pricePracticeOrder();
+  });
+  $('fewer').addEventListener('click', () => adjustPracticeOrder(-10));
+  $('more').addEventListener('click', () => adjustPracticeOrder(10));
+  $('practice-form').addEventListener('submit', revealPractice);
+  $('retry').addEventListener('click', () => {
+    $('practice-result').hidden = true;
+    $('practice-intro').hidden = false;
+    $('practice-form').hidden = false;
+    $('start-season').textContent = seasonLabel();
+    quantity.focus();
+    quantity.select();
+  });
+  pricePracticeOrder();
 }
 
 function chooseView(view, moveFocus = true) {
-  if (view !== 'welcome' && tourAnimation) showTourScene(lastTourScene);
   if (view === 'desk' && moveFocus) {
     try {
       localStorage.setItem(tourSeenKey, '1');
@@ -245,13 +300,18 @@ function chooseView(view, moveFocus = true) {
     if (view === name) $(`${name}-tab`).setAttribute('aria-current', 'page');
     else $(`${name}-tab`).removeAttribute('aria-current');
   }
-  const [title, description] = viewCopy[view];
-  $('view-title').textContent = title;
-  $('view-description').textContent = description;
-  $('view-period').textContent = view === 'analysis' ? 'FORECASTS & BUYING POLICIES' : 'UK GIFT RETAIL · OCT–NOV 2011';
+  const practice = view === 'welcome';
+  document.querySelector('.intro').hidden = practice;
+  if (practice) {
+    $('start-season').textContent = seasonLabel();
+  } else {
+    const [title, description] = viewCopy[view];
+    $('view-title').textContent = title;
+    $('view-description').textContent = description;
+  }
   if (view === 'analysis') renderResearch();
-  if (view === 'welcome') updateTourControls();
-  if (moveFocus) $('view-title').focus();
+  const practiceHeading = $('practice-result').hidden ? 'welcome-title' : 'outcome';
+  if (moveFocus) $(practice ? practiceHeading : 'view-title').focus();
 }
 
 function reset(nextScenario) {
@@ -320,18 +380,7 @@ async function boot() {
   }
   $('start-season').disabled = false;
   $('start-season').addEventListener('click', () => chooseView('desk'));
-  $('tour-playback').addEventListener('click', () => {
-    if (!tourAnimation) showTourScene(0, true);
-    else {
-      if (tourAnimation.playState === 'paused') tourAnimation.play();
-      else tourAnimation.pause();
-      updateTourControls();
-    }
-  });
-  reducedMotion.addEventListener('change', () => {
-    if (reducedMotion.matches) showTourScene(lastTourScene);
-    else updateTourControls();
-  });
+  setupPractice();
   $('order-content').addEventListener('change', (event) => {
     if (event.target.id !== 'policy') return;
     policy = event.target.value;
@@ -363,10 +412,10 @@ async function boot() {
   setupOrder();
   renderDesk();
   const returning = tourSeen || state.ledger.length > 0;
-  const autoplay = !returning && !reducedMotion.matches;
-  showTourScene(autoplay ? 0 : lastTourScene, autoplay);
   chooseView(returning ? 'desk' : 'welcome', false);
 }
+
+$('rules-open').addEventListener('click', () => $('rules').showModal());
 
 boot().catch((error) => {
   console.error(error);
