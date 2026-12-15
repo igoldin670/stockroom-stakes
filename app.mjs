@@ -1,4 +1,5 @@
 import { POLICIES, itemSales, benchmark, initialState, orderCost, replay, settle, suggestedOrder, sum } from './engine.mjs';
+import { highlight, clearHighlight } from './tour.mjs';
 
 const $ = (id) => document.getElementById(id);
 const pounds = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 2 });
@@ -17,7 +18,7 @@ let scenario;
 let state;
 let draft;
 let policy = 'model';
-
+let tourStep = 0;
 
 function announce(message, show = false) {
   $('notice').textContent = message;
@@ -51,8 +52,7 @@ function renderScoreboard() {
   ).join('');
 }
 
-function renderDesk() {
-  const current = state.ledger.length;
+function renderDesk(current = state.ledger.length, order = draft) {
   const week = data.weeks[current];
   renderScoreboard();
   $('timeline').innerHTML = `<ol class="timeline">${data.weeks.map((entry, index) => {
@@ -78,7 +78,7 @@ function renderDesk() {
             <span class="mobile-cost">${money(item.cost)} buy cost</span></th>
           <td>${number(state.stock[i])}</td><td>${number(week[policy][i])}</td>
           <td class="unit-cost">${money(item.cost)}</td><td><input class="quantity" data-index="${i}" type="number" min="0" step="1"
-            value="${draft[i]}" inputmode="numeric" aria-label="Units to buy for ${escape(item.name)}"></td>
+            value="${order[i]}" inputmode="numeric" aria-label="Units to buy for ${escape(item.name)}"></td>
         </tr>`).join('')}</tbody></table>
       </div>`;
     $('order-controls').innerHTML = `<div class="order-actions">
@@ -87,7 +87,7 @@ function renderDesk() {
         <p class="small" id="order-message" aria-live="polite"></p>
         <button class="primary" type="button" id="commit">Lock order &amp; reveal sales</button>
       </div>`;
-    updateSpend();
+    updateSpend(order);
   } else {
     $('order-controls').replaceChildren();
     $('week-label').textContent = 'FINAL RESULTS';
@@ -100,9 +100,9 @@ function renderDesk() {
   renderLedger();
 }
 
-function updateSpend() {
-  const valid = draft.every((quantity) => Number.isSafeInteger(quantity) && quantity >= 0);
-  const cost = valid ? orderCost(data.products, draft) : 0;
+function updateSpend(order = draft) {
+  const valid = order.every((quantity) => Number.isSafeInteger(quantity) && quantity >= 0);
+  const cost = valid ? orderCost(data.products, order) : 0;
   $('order-spend').textContent = valid ? money(cost) : 'Invalid order';
   $('budget-meter').value = cost;
   $('commit').disabled = !valid || cost > scenario.budget;
@@ -218,6 +218,7 @@ function pricePracticeOrder() {
   $('practice-cost').textContent = valid ? money(cost) : '—';
   $('practice-left').textContent = valid ? money(practiceBudget - cost) : '—';
   $('practice-buy').disabled = !valid;
+  if (tourStep === 2) $('tour-next').disabled = !valid;
   $('fewer').disabled = valid && units === 0;
   $('more').disabled = valid && units === maximum;
   $('practice-error').hidden = valid;
@@ -234,6 +235,7 @@ function adjustPracticeOrder(change) {
 
 function revealPractice(event) {
   event.preventDefault();
+  if (tourStep && tourStep !== 4) return;
   if (!pricePracticeOrder()) return;
   const units = quantity.valueAsNumber;
   const sale = itemSales(practiceProduct, units, practiceDemand);
@@ -257,11 +259,16 @@ function revealPractice(event) {
   ];
   $('practice-receipt').innerHTML = totals.map(([label, value]) =>
     `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
-  $('practice-intro').hidden = true;
-  $('practice-form').hidden = true;
-  $('practice-result').hidden = false;
-  $('start-season').textContent = seasonLabel();
+  if (tourStep) return showTourStep(5);
+  showReceipt(true);
   $('outcome').focus();
+}
+
+function showReceipt(visible) {
+  $('practice-intro').hidden = visible;
+  $('practice-form').hidden = visible;
+  $('practice-result').hidden = !visible;
+  $('start-season').textContent = seasonLabel();
 }
 
 function setupPractice() {
@@ -277,10 +284,7 @@ function setupPractice() {
   $('more').addEventListener('click', () => adjustPracticeOrder(10));
   $('practice-form').addEventListener('submit', revealPractice);
   $('retry').addEventListener('click', () => {
-    $('practice-result').hidden = true;
-    $('practice-intro').hidden = false;
-    $('practice-form').hidden = false;
-    $('start-season').textContent = seasonLabel();
+    showReceipt(false);
     quantity.focus();
     quantity.select();
   });
@@ -288,13 +292,6 @@ function setupPractice() {
 }
 
 function chooseView(view, moveFocus = true) {
-  if (view === 'desk' && moveFocus) {
-    try {
-      localStorage.setItem(tourSeenKey, '1');
-    } catch {
-      // Play can continue when the browser blocks persistent storage.
-    }
-  }
   for (const name of Object.keys(viewCopy)) {
     $(name).hidden = view !== name;
     if (view === name) $(`${name}-tab`).setAttribute('aria-current', 'page');
@@ -312,6 +309,70 @@ function chooseView(view, moveFocus = true) {
   if (view === 'analysis') renderResearch();
   const practiceHeading = $('practice-result').hidden ? 'welcome-title' : 'outcome';
   if (moveFocus) $(practice ? practiceHeading : 'view-title').focus();
+}
+
+function startTour() {
+  $('rules').close();
+  try {
+    localStorage.setItem(tourSeenKey, '1');
+  } catch {
+    // Play can continue when the browser blocks persistent storage.
+  }
+  quantity.value = 100;
+  pricePracticeOrder();
+  if (!data.weeks[state.ledger.length]) {
+    // Show a read-only example after liquidation without replacing the saved season.
+    renderDesk(0, suggestedOrder(data.products, state.stock, data.weeks[0][policy], scenario.budget));
+  }
+  $('commit').disabled = true;
+  showTourStep(1);
+}
+
+function finishTour() {
+  clearHighlight();
+  tourStep = 0;
+  if (!data.weeks[state.ledger.length]) renderDesk();
+  else updateSpend();
+  chooseView('desk');
+  window.scrollTo(0, 0);
+}
+
+function showTourStep(step) {
+  tourStep = step;
+  chooseView(step < 6 ? 'welcome' : 'desk', false);
+  showReceipt(step >= 5);
+  const index = data.products.findIndex(item => item.id === '85123A');
+  const row = document.querySelector(`.order-table [data-index="${index}"]`).closest('tr');
+  const closed = !data.weeks[state.ledger.length];
+  const week = data.weeks[closed ? 0 : state.ledger.length];
+  const suggested = suggestedOrder(data.products, state.stock, week[policy], scenario.budget);
+  const steps = [
+    [document.querySelector('.product-photo'), 'Welcome to Stockroom Stakes',
+      'You run a gift shop. Earn as much as you can without overstocking. Try one order with £250 in practice money.'],
+    [$('practice-picker'), 'How many would you buy?',
+      'Drag the slider or type a quantity. Each candle holder costs £1.60. You can also start with 100.'],
+    [$('practice-totals'), 'Check your budget',
+      `Your order costs ${$('practice-cost').textContent}. That leaves ${$('practice-left').textContent} of your £250. Go back to change the quantity.`],
+    [$('practice-buy'), 'Make your first purchase',
+      'Select “Buy & reveal sales” to see how many candle holders shoppers wanted. Your practice order won’t affect your season.'],
+    [$('practice-receipt'), $('outcome').textContent, $('outcome-explanation').textContent],
+    [row, 'Read the forecast',
+      `${closed ? 'Week one preview. ' : ''}${policy === 'model' ? 'The model' : 'This strategy'} predicts ${number(week[policy][index])} candle holder sales. You have ${number(state.stock[index])} on hand. The suggested order is ${number(suggested[index])} after accounting for stock and budget. You decide how many to buy.`],
+    [$('order-controls'), 'You’re in charge',
+      `Stay within ${money(scenario.budget)} each week. Lock your order to reveal sales. Unsold stock costs money to store. After eight weeks, compare your earnings with four strategies.`],
+  ];
+  const [target, title, copy] = steps[step - 1];
+  $('tour-count').textContent = `Step ${step} of ${steps.length}`;
+  $('tour-dots').innerHTML = steps.map((_, i) => `<i class="${i < step ? 'filled' : ''}"></i>`).join('');
+  $('tour-title').textContent = title;
+  $('tour-title').setAttribute('aria-describedby', step === 5 ? 'tour-count tour-copy practice-receipt' : 'tour-count tour-copy');
+  $('tour-copy').textContent = copy;
+  $('tour-back').hidden = step === 1;
+  $('tour-retry').hidden = step !== 5;
+  $('tour-next').hidden = step === 4;
+  $('tour-next').disabled = step === 2 && !quantity.validity.valid;
+  $('tour-next').textContent = step === 7 ? (closed ? 'Back to results' : 'I’m ready to play') : 'Next';
+  highlight(target, step === 2 || step === 4);
 }
 
 function reset(nextScenario) {
@@ -381,6 +442,15 @@ async function boot() {
   $('start-season').disabled = false;
   $('start-season').addEventListener('click', () => chooseView('desk'));
   setupPractice();
+  $('replay-tour').disabled = false;
+  $('replay-tour').addEventListener('click', startTour);
+  $('tour-back').addEventListener('click', () => showTourStep(tourStep - 1));
+  $('tour-retry').addEventListener('click', () => showTourStep(2));
+  $('tour-next').addEventListener('click', () => tourStep === 7 ? finishTour() : showTourStep(tourStep + 1));
+  $('tour-skip').addEventListener('click', finishTour);
+  document.addEventListener('keydown', event => {
+    if (tourStep && event.key === 'Escape') finishTour();
+  });
   $('order-content').addEventListener('change', (event) => {
     if (event.target.id !== 'policy') return;
     policy = event.target.value;
@@ -393,6 +463,7 @@ async function boot() {
     updateSpend();
   });
   $('desk').addEventListener('click', (event) => {
+    if (tourStep) return;
     const action = event.target.closest('button')?.id;
     if (action === 'prefill') {
       setupOrder();
@@ -412,7 +483,8 @@ async function boot() {
   setupOrder();
   renderDesk();
   const returning = tourSeen || state.ledger.length > 0;
-  chooseView(returning ? 'desk' : 'welcome', false);
+  if (returning) chooseView('desk', false);
+  else startTour();
 }
 
 $('rules-open').addEventListener('click', () => $('rules').showModal());

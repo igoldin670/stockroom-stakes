@@ -18,9 +18,11 @@ Open the [live demo](https://igoldin670.github.io/stockroom-stakes/), or serve t
 python -m http.server 8765 --bind 127.0.0.1
 ```
 
-For local play, open [the simulator on localhost](http://127.0.0.1:8765/). In **Practice**, spend up to £250 on candle holders at £1.60 each. Change the quantity and select **Buy & reveal sales**. Retry the same example to compare missed sales, storage charges and earnings. Practice uses illustrative demand and its own budget.
+For local play, open [the simulator on localhost](http://127.0.0.1:8765/). On your first visit, a seven-step tour highlights one part of the shop at a time. In **Practice**, spend up to £250 on candle holders at £1.60 each. Select **Buy & reveal sales**, then try another quantity to compare missed sales, storage charges and earnings. Practice uses illustrative demand and its own budget.
 
-Select **Start the season** to buy eight products against real historical sales. The browser saves completed weeks locally. **Practice** stays available during a season. After eight rounds, download the ledger as a CSV. Use **Research** to inspect historical sales, forecast errors and policy results.
+The last two steps explain the forecast and weekly budget on the **Buying desk**. Select **I’m ready to play** to take control. Only **Lock order & reveal sales** submits a real order. Use **Skip tour** or Escape to exit early, and **How to play → Replay guided tour** to revisit it without changing your order or progress.
+
+The browser saves completed weeks locally. **Practice** stays available during a season. After eight rounds, download the ledger as a CSV. Use **Research** to inspect historical sales, forecast errors and policy results.
 
 ## What the data showed
 

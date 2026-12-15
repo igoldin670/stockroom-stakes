@@ -80,6 +80,60 @@ dialog h2 { padding-top: .6rem; }
 dialog ol { padding-left: 1.15rem; margin-block: 1.6rem; }
 dialog li + li { margin-top: .8rem; }
 dialog p { font-size: .9rem; color: var(--muted); }
+#replay-tour { margin-top: 1rem; }
+
+/* Guided tour */
+#tour { position: fixed; inset: 0; z-index: 5; overflow: clip; pointer-events: none; }
+#spotlight {
+  position: absolute;
+  border-radius: 14px;
+  box-shadow: 0 0 0 2px #fff6e7, 0 0 0 150vmax rgb(23 19 17 / 72%);
+}
+#tour-card {
+  position: absolute;
+  width: min(365px, 100% - 28px);
+  pointer-events: auto;
+  background: var(--paper);
+  border-radius: 13px;
+  box-shadow: 0 12px 42px #21191140;
+}
+#tour-card::before {
+  content: '';
+  position: absolute;
+  width: 16px; height: 16px;
+  background: var(--paper);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+#tour-card[data-side="below"]::before, #tour-card[data-side="above"]::before { left: clamp(24px, var(--pointer), 100% - 24px); }
+#tour-card[data-side="left"]::before, #tour-card[data-side="right"]::before { top: clamp(24px, var(--pointer), 100% - 24px); }
+#tour-card[data-side="above"]::before { top: 100%; }
+#tour-card[data-side="left"]::before { left: 100%; }
+.tour-body { max-height: inherit; overflow-y: auto; padding: clamp(16px, 4vw, 24px); position: relative; }
+.tour-progress, .tour-actions, #tour-dots { display: flex; align-items: center; }
+.tour-progress { justify-content: space-between; color: var(--red); font-size: .74rem; text-transform: uppercase; font-weight: 700; letter-spacing: .1em; }
+#tour-dots { gap: 5px; }
+#tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+#tour-dots .filled { background: var(--red); }
+#tour-title { font-size: 1.9rem; color: var(--deep); margin: 1rem 0 .5rem; }
+#tour-copy { font-size: .96rem; }
+#tour-retry { color: var(--red); }
+.tour-actions { gap: 1rem; margin-top: 1.1rem; flex-wrap: wrap; font-size: .93rem; }
+.tour-actions button { min-height: 44px; }
+#tour-skip { margin-right: auto; color: var(--muted); }
+#tour-next { min-width: 92px; }
+#tour-next:after { content: ' →'; }
+@media (max-width: 400px), (max-height: 600px) {
+  .tour-body { padding: 14px; }
+  #tour-title { margin-top: .65rem; font-size: 1.55rem; }
+  #tour-copy { font-size: .9rem; }
+  .tour-actions { margin-top: .6rem; gap: .65rem; font-size: .87rem; }
+  #tour-next { padding: .5rem .7rem; }
+  #tour-next:after { content: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #tour:not([hidden]) { animation: tour-in .3s ease-out; }
+  @keyframes tour-in { from { opacity: 0; } }
+}
 
 /* Practice pairs a catalogue photograph with a working purchase order. */
 #welcome { display: grid; grid-template-columns: 1.02fr 1fr; gap: clamp(36px, 7vw, 108px); align-items: center; padding: clamp(32px, 4.8vw, 70px) 0; }
@@ -117,7 +171,7 @@ dialog p { font-size: .9rem; color: var(--muted); }
 #outcome-explanation { margin-top: .4rem; }
 #practice-receipt div:last-child { font-size: 1.12rem; border-top-color: var(--ink); }
 @media (prefers-reduced-motion: no-preference) {
-  #practice-result:not([hidden]) { animation: reveal-order .4s cubic-bezier(.2,.8,.2,1); }
+  body:has(#tour[hidden]) #practice-result:not([hidden]) { animation: reveal-order .4s cubic-bezier(.2,.8,.2,1); }
   @keyframes reveal-order { from { opacity: .3; transform: translateY(12px); } }
 }
 

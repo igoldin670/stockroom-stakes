@@ -33,6 +33,7 @@
         <li><strong>Compare your results.</strong> After week eight you sell off leftovers at a discount. See how much you earned after inventory costs and compare your score with four strategies.</li>
       </ol>
       <p>Your browser saves each completed week on this device.</p>
+      <button type="button" class="primary" id="replay-tour" disabled>Replay guided tour</button>
     </dialog>
     <p id="notice" role="status" class="visually-hidden"></p>
     <section id="welcome" aria-label="Practice round">
@@ -46,21 +47,23 @@
           <p class="lead">Practice with £250 before the eight-week season. Can you sell out without missing a sale?</p>
         </div>
         <form id="practice-form" novalidate>
-          <div class="quantity-line">
-            <label for="practice-quantity">Candle holders</label>
-            <div class="stepper">
-              <button type="button" id="fewer" aria-label="Buy 10 fewer" disabled></button>
-              <input id="practice-quantity" type="number" min="0" step="1" inputmode="numeric" value="100" required aria-describedby="practice-error" disabled>
-              <button type="button" id="more" aria-label="Buy 10 more" disabled></button>
+          <div id="practice-picker">
+            <div class="quantity-line">
+              <label for="practice-quantity">Candle holders</label>
+              <div class="stepper">
+                <button type="button" id="fewer" aria-label="Buy 10 fewer" disabled></button>
+                <input id="practice-quantity" type="number" min="0" step="1" inputmode="numeric" value="100" required aria-describedby="practice-error" disabled>
+                <button type="button" id="more" aria-label="Buy 10 more" disabled></button>
+              </div>
             </div>
+            <input id="practice-slider" type="range" min="0" value="100" aria-label="Candle holder quantity" disabled>
+            <div class="range-ends" aria-hidden="true"><span>0</span><span id="practice-max"></span></div>
+            <p id="practice-error" role="alert" hidden></p>
           </div>
-          <input id="practice-slider" type="range" min="0" value="100" aria-label="Candle holder quantity" disabled>
-          <div class="range-ends" aria-hidden="true"><span>0</span><span id="practice-max"></span></div>
-          <dl class="totals">
+          <dl class="totals" id="practice-totals">
             <div><dt>Order cost</dt><dd id="practice-cost"></dd></div>
             <div><dt>Budget left</dt><dd id="practice-left" aria-live="polite"></dd></div>
           </dl>
-          <p id="practice-error" role="alert" hidden></p>
           <button class="primary" id="practice-buy" disabled>Buy &amp; reveal sales</button>
         </form>
         <div id="practice-result" hidden>
@@ -119,5 +122,24 @@
     <a href="https://github.com/igoldin670/stockroom-stakes/blob/main/docs/methodology.md">Methodology</a>
     <a href="https://github.com/igoldin670/stockroom-stakes/blob/main/notebooks/sales-forecasting.ipynb">Model notebook</a>
   </footer>
+  <div id="tour" hidden>
+    <div id="spotlight" aria-hidden="true"></div>
+    <section id="tour-card" aria-labelledby="tour-title">
+      <div class="tour-body">
+        <div class="tour-progress">
+          <span id="tour-count"></span>
+          <span id="tour-dots" aria-hidden="true"></span>
+        </div>
+        <h2 id="tour-title" tabindex="-1" aria-describedby="tour-count tour-copy"></h2>
+        <p id="tour-copy"></p>
+        <button type="button" class="text-button" id="tour-retry">Try another quantity</button>
+        <div class="tour-actions">
+          <button id="tour-skip" class="text-button" type="button">Skip tour</button>
+          <button id="tour-back" type="button">Back</button>
+          <button id="tour-next" class="primary" type="button">Next</button>
+        </div>
+      </div>
+    </section>
+  </div>
 </body>
 </html>
