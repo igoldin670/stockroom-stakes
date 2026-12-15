@@ -18,7 +18,7 @@ Open the [live demo](https://igoldin670.github.io/stockroom-stakes/), or serve t
 python -m http.server 8765 --bind 127.0.0.1
 ```
 
-For local play, open [the simulator on localhost](http://127.0.0.1:8765/). First-time players see a **How to play** screen with a sample order. Choose **Start buying**, lock an order, and look at the recap and ledger before you buy again. The browser saves completed weeks locally. After eight rounds, download the ledger as a CSV. Use **Research** to inspect historical sales, forecast errors, and policy results.
+For local play, open [the simulator on localhost](http://127.0.0.1:8765/). The **How to play** screen previews a sample order, sale, and ledger. You can pause, skip, or replay the tour. Choose **Start buying** to enter the real season, then lock an order and check the recap before you buy again. The browser saves completed weeks locally. After eight rounds, download the ledger as a CSV. Use **Research** to inspect historical sales, forecast errors, and policy results.
 
 ## What the data showed
 

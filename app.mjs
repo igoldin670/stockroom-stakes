@@ -11,12 +11,17 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]);
 const storageKey = 'stockroom-stakes-v1';
+const tourSeenKey = 'stockroom-stakes-tour-seen';
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const tourScenes = Array.from(document.querySelectorAll('.tour-scene'));
+const lastTourScene = tourScenes.length - 1;
 
 let data;
 let scenario;
 let state;
 let draft;
 let policy = 'model';
+let tourAnimation;
 
 function announce(message, show = false) {
   $('notice').textContent = message;
@@ -194,7 +199,47 @@ const viewCopy = {
   analysis: ['Inside the forecast', 'Explore past sales, compare forecast accuracy, and see how four buying strategies handled the same holiday season.'],
 };
 
+function updateTourControls() {
+  const paused = tourAnimation?.playState === 'paused';
+  $('tour-visual').classList.toggle('tour-paused', paused);
+  $('tour-playback').hidden = reducedMotion.matches;
+  $('tour-playback').textContent = tourAnimation ? (paused ? 'Resume tour' : 'Pause tour') : 'Replay tour';
+  $('start-label').textContent = tourAnimation ? 'Skip to buying desk' : (state.ledger.length ? 'Resume season' : 'Start buying');
+}
+
+function showTourScene(index, play = false) {
+  if (tourAnimation) {
+    tourAnimation.onfinish = null;
+    tourAnimation.cancel();
+    tourAnimation = undefined;
+  }
+  tourScenes.forEach((scene, position) => { scene.hidden = position !== index; });
+  $('tour-visual').classList.toggle('tour-running', play);
+  const progress = $('tour-fill');
+  const end = `scaleX(${index / lastTourScene})`;
+  progress.style.transform = end;
+  if (play) {
+    const start = `scaleX(${Math.max(0, index - 1) / lastTourScene})`;
+    tourAnimation = progress.animate([{ transform: start }, { transform: end }], {
+      duration: index === 0 ? 1_400 : 5_000,
+    });
+    tourAnimation.onfinish = () => {
+      const hasNextScene = index < lastTourScene;
+      showTourScene(hasNextScene ? index + 1 : index, hasNextScene);
+    };
+  }
+  updateTourControls();
+}
+
 function chooseView(view, moveFocus = true) {
+  if (view !== 'welcome' && tourAnimation) showTourScene(lastTourScene);
+  if (view === 'desk' && moveFocus) {
+    try {
+      localStorage.setItem(tourSeenKey, '1');
+    } catch {
+      // Play can continue when the browser blocks persistent storage.
+    }
+  }
   for (const name of Object.keys(viewCopy)) {
     $(name).hidden = view !== name;
     if (view === name) $(`${name}-tab`).setAttribute('aria-current', 'page');
@@ -205,9 +250,7 @@ function chooseView(view, moveFocus = true) {
   $('view-description').textContent = description;
   $('view-period').textContent = view === 'analysis' ? 'FORECASTS & BUYING POLICIES' : 'UK GIFT RETAIL · OCT–NOV 2011';
   if (view === 'analysis') renderResearch();
-  if (view === 'welcome') {
-    $('start-label').textContent = state.ledger.length ? 'Resume season' : 'Start buying';
-  }
+  if (view === 'welcome') updateTourControls();
   if (moveFocus) $('view-title').focus();
 }
 
@@ -242,7 +285,9 @@ async function boot() {
   data = await response.json();
   scenario = data.scenarios[0];
   state = initialState(data.products);
+  let tourSeen = false;
   try {
+    tourSeen = localStorage.getItem(tourSeenKey) === '1';
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (saved?.version === data.dataVersion) {
       const previous = data.scenarios.find((entry) => entry.id === saved.scenario);
@@ -275,6 +320,18 @@ async function boot() {
   }
   $('start-season').disabled = false;
   $('start-season').addEventListener('click', () => chooseView('desk'));
+  $('tour-playback').addEventListener('click', () => {
+    if (!tourAnimation) showTourScene(0, true);
+    else {
+      if (tourAnimation.playState === 'paused') tourAnimation.play();
+      else tourAnimation.pause();
+      updateTourControls();
+    }
+  });
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) showTourScene(lastTourScene);
+    else updateTourControls();
+  });
   $('order-content').addEventListener('change', (event) => {
     if (event.target.id !== 'policy') return;
     policy = event.target.value;
@@ -305,7 +362,10 @@ async function boot() {
   });
   setupOrder();
   renderDesk();
-  chooseView(state.ledger.length ? 'desk' : 'welcome', false);
+  const returning = tourSeen || state.ledger.length > 0;
+  const autoplay = !returning && !reducedMotion.matches;
+  showTourScene(autoplay ? 0 : lastTourScene, autoplay);
+  chooseView(returning ? 'desk' : 'welcome', false);
 }
 
 boot().catch((error) => {

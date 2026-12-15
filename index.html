@@ -32,27 +32,57 @@
     </section>
     <p id="notice" role="status" class="visually-hidden"></p>
     <section id="welcome" aria-labelledby="welcome-title">
-      <div class="welcome-main panel">
-        <h2 id="welcome-title">Your first round</h2>
-        <ol class="welcome-steps">
-          <li><strong>Choose what to buy</strong><p>Use the suggested quantities or edit them. Keep the order within your weekly budget.</p></li>
-          <li><strong>Reveal sales</strong><p>Click <b>Lock order &amp; reveal sales</b> to see what sold in that week of 2011.</p></li>
-          <li><strong>Check the results</strong><p>Too little stock costs you sales. Leftovers carry into next week and cost money to store.</p></li>
-        </ol>
+      <div class="tour-panel panel">
+        <h2 id="welcome-title">Example order</h2>
+        <div id="tour-visual" class="tour-visual" aria-hidden="true">
+          <div class="tour-scene tour-greeting">
+            <p>Welcome to the buying desk</p>
+            <span>Follow one order from the budget to the season ledger.</span>
+          </div>
+          <div class="tour-scene" hidden>
+            <p class="tour-scene-title">1. Choose what to buy</p>
+            <div class="tour-receipt">
+              <div><span>Candle holders</span><strong class="tour-detail">100 units</strong></div>
+              <div><span>Order cost</span><strong class="tour-detail">£160</strong></div>
+            </div>
+            <div class="tour-budget">
+              <div><span>Weekly budget</span><strong class="tour-detail">£90 of £250 left</strong></div>
+              <div class="tour-budget-track"><span></span></div>
+            </div>
+          </div>
+          <div class="tour-scene" hidden>
+            <p class="tour-scene-title">2. Reveal sales</p>
+            <div class="tour-lock">Lock order &amp; reveal sales <span>→</span></div>
+            <div class="tour-pair">
+              <div class="tour-detail"><strong>120</strong><span>units requested</span></div>
+              <div class="tour-detail"><strong>100</strong><span>units sold</span></div>
+            </div>
+          </div>
+          <div class="tour-scene" hidden>
+            <p class="tour-scene-title">3. Check the season ledger</p>
+            <p class="tour-result"><strong>20</strong><span>missed sales</span></p>
+            <p class="tour-result-note">You sold all 100 candle holders. The ledger shows where you ran short.</p>
+          </div>
+        </div>
+        <div id="tour-progress" aria-hidden="true"><span id="tour-fill"></span></div>
         <div class="welcome-action">
           <button class="primary" type="button" id="start-season" disabled><span id="start-label">Start buying</span><span aria-hidden="true">→</span></button>
-          <p class="small">Try your first round in about a minute.</p>
+          <button class="secondary" type="button" id="tour-playback" hidden>Replay tour</button>
         </div>
       </div>
-      <aside class="welcome-example panel" aria-labelledby="example-title">
-        <h2 id="example-title">One order, two outcomes</h2>
-        <p>You order <strong>100 candle holders.</strong></p>
-        <dl class="outcomes">
-          <div><dt>If shoppers want 120</dt><dd>Sell 100. Miss 20 sales.</dd></div>
-          <div><dt>If shoppers want 80</dt><dd>Sell 80. Carry 20 into next week.</dd></div>
-        </dl>
+      <div class="welcome-main panel">
+        <h2>Your first round</h2>
+        <ol class="welcome-steps">
+          <li><strong>Choose what to buy</strong><p>Use the suggestions or edit them. In this example, 100 candle holders cost £160 and leave £90 in your £250 budget.</p></li>
+          <li><strong>Reveal sales</strong><p>Click <b>Lock order &amp; reveal sales</b>. If shoppers want 120, you sell 100 and miss 20 sales.</p></li>
+          <li><strong>Check the results</strong><p>Too little stock costs you sales. Leftovers carry into next week and cost money to store.</p></li>
+        </ol>
+        <div class="welcome-example">
+          <h3>What if you'd sold fewer?</h3>
+          <p>If shoppers want 80, you sell 80 and carry 20 into next week.</p>
+        </div>
         <p class="small">The game uses real sales records and simulated costs. At the end, compare your earnings and stockouts with four automated strategies.</p>
-      </aside>
+      </div>
     </section>
     <section id="desk" aria-label="Buying desk" hidden>
       <div id="scoreboard" class="scoreboard"></div>
