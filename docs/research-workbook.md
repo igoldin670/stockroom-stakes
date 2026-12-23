@@ -1,5 +1,7 @@
 # Research workbook
 
+These are follow-up experiments for the project. This repository has no results from them yet.
+
 Start each experiment with a one-paragraph decision memo. Record your hypothesis, metric, comparison and which weeks you will use before opening the results. Keep the October–November replay as the published reference result.
 
 ## 1. Audit the historical business
@@ -23,7 +25,3 @@ Start each experiment with a one-paragraph decision memo. Record your hypothesis
 ## 4. Run your own buying case study
 
 Play one season using a single repeatable strategy and another with manual overrides. For three orders you changed, record what the model recommended, what information you knew at the time, and what happened. Export both ledgers and write a one-page memo for a retail manager. Include the rule you would test on another season before spending real money.
-
-A résumé bullet for the completed baseline project:
-
-> Built a playable inventory simulator using 1.07M UK retail transaction lines, reduced held-out weekly SKU forecast MAE by 17%, and evaluated four purchase policies under three budget scenarios.
