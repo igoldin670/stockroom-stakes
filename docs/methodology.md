@@ -1,5 +1,18 @@
 # Data and evaluation
 
+## Forecast results
+
+Lower is better. Each error is the mean absolute error in units per product-week.
+
+| Window | Median model | Recent four-week average | Same week last year |
+| --- | ---: | ---: | ---: |
+| Validation, August and September | **204.12** | 244.16 | 298.08 |
+| Holiday replay, October and November | **176.95** | 213.08 | 409.03 |
+
+The model’s advantage is uneven. In the replay it beat the recent average on four of
+the eight products. Most of the overall gain came from the Jumbo Bag Red Retrospot
+(341.50 against 638.88) and the Assorted Colour Bird Ornament (207.50 against 289.62).
+
 ## Transaction processing
 
 Both worksheets from UCI Online Retail II are loaded. The source has 1,067,371 transaction lines. The pipeline excludes cancellations, negative or zero quantities, nonpositive price lines, non-UK sales, and codes outside the merchandise pattern. It also excludes partial boundary weeks. This leaves 925,987 eligible lines. No customer identifiers are included in the replay. A repeated invoice line is retained because the published fields do not establish whether it represents a duplicate or a separate item scan.

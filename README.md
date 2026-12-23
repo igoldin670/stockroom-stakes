@@ -26,7 +26,7 @@ The browser saves completed weeks locally. **Practice** stays available during a
 
 ## What the data showed
 
-A gradient-boosted median forecast reached **176.95 units of mean absolute error per product-week** on the October–November replay, versus **213.08** for a trailing four-week average. That is a **17.0% reduction** across 64 product-weeks. The same-week-last-year baseline had an MAE of **409.03**. The [methodology](docs/methodology.md) documents the time splits and which information each weekly forecast can use.
+A gradient-boosted median forecast reached **176.95 units of mean absolute error per product-week** on the October–November replay, versus **213.08** for a trailing four-week average. That is a **17.0% reduction** across 64 product-weeks. The same-week-last-year baseline had an MAE of **409.03**. The model beat the four-week average on four of the eight products, so the gain depends on the product. The [methodology](docs/methodology.md) documents the time splits and which information each weekly forecast can use.
 
 With the same **£6,350 weekly purchase cap**, the forecast with a stock buffer produced the best simulated contribution and fill rate among the four tested policies:
 
@@ -69,7 +69,7 @@ Use **Run → Run All Cells** to train the models, compare the predictions, and 
 - `prepare.py` filters transaction lines, builds a weekly product panel, trains time-aware forecasts, and writes `data/season.json`.
 - `engine.mjs` prices the player's moves and the benchmark policies with the same settlement rules.
 - `app.mjs` runs the buying season and research dashboard in the browser.
-- [Research workbook](docs/research-workbook.md) gives you experiments to extend the project and make the portfolio story your own.
+- [Research workbook](docs/research-workbook.md) lists follow-up experiments.
 
 ## Interface design
 
